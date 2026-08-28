@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Змейка</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#111;color:#fff;font-family:Arial,sans-serif;display:flex;justify-content:center;align-items:center;touch-action:none}
+.wrap{text-align:center;width:min(94vw,430px)}
+h1{margin:0 0 8px;font-size:32px}
+#score{font-size:20px;margin-bottom:10px}
+canvas{width:min(92vw,400px);height:min(92vw,400px);background:#1b1b1b;border:3px solid #555;border-radius:12px;display:block;margin:auto}
+.controls{display:grid;grid-template-columns:repeat(3,70px);gap:8px;justify-content:center;margin-top:14px}
+button{width:70px;height:58px;border:0;border-radius:14px;background:#2b2b2b;color:#fff;font-size:26px}
+button:active{transform:scale(.95);background:#444}
+.empty{visibility:hidden}
+#restart{width:auto;padding:0 20px;height:44px;font-size:17px;margin-top:12px}
+#msg{min-height:24px;margin-top:8px;color:#ccc}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🐍 Змейка</h1>
+<div id="score">Счёт: 0</div>
+<canvas id="game" width="400" height="400"></canvas>
+<div class="controls">
+<button class="empty"></button><button data-dir="up">⬆️</button><button class="empty"></button>
+<button data-dir="left">⬅️</button><button data-dir="down">⬇️</button><button data-dir="right">➡️</button>
+</div>
+<button id="restart">Начать заново</button>
+<div id="msg"></div>
+</div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const cells=20,size=canvas.width/cells;
+let snake,food,dir,nextDir,score,running,loop;
+
+function start(){
+ snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+ dir={x:1,y:0}; nextDir={x:1,y:0}; score=0; running=true;
+ document.getElementById('msg').textContent='';
+ placeFood(); updateScore();
+ clearInterval(loop); loop=setInterval(tick,120); draw();
+}
+function placeFood(){
+ do{food={x:Math.floor(Math.random()*cells),y:Math.floor(Math.random()*cells)}}
+ while(snake.some(p=>p.x===food.x&&p.y===food.y));
+}
+function setDir(d){
+ const ds={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
+ const n=ds[d]; if(!n)return;
+ if(n.x===-dir.x&&n.y===-dir.y)return;
+ nextDir=n;
+}
+function tick(){
+ if(!running)return;
+ dir=nextDir;
+ const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+ if(head.x<0||head.x>=cells||head.y<0||head.y>=cells||
+    snake.some(p=>p.x===head.x&&p.y===head.y)){gameOver();return}
+ snake.unshift(head);
+ if(head.x===food.x&&head.y===food.y){score++;placeFood();updateScore()}
+ else snake.pop();
+ draw();
+}
+function draw(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.strokeStyle='#222';
+ for(let i=1;i<cells;i++){ctx.beginPath();ctx.moveTo(i*size,0);ctx.lineTo(i*size,canvas.height);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*size);ctx.lineTo(canvas.width,i*size);ctx.stroke()}
+ ctx.fillStyle='#ff5252';ctx.beginPath();ctx.arc(food.x*size+size/2,food.y*size+size/2,size*.35,0,Math.PI*2);ctx.fill();
+ snake.forEach((p,i)=>{ctx.fillStyle=i===0?'#66ff66':'#32cd32';ctx.fillRect(p.x*size+2,p.y*size+2,size-4,size-4)});
+}
+function updateScore(){document.getElementById('score').textContent='Счёт: '+score}
+function gameOver(){running=false;clearInterval(loop);document.getElementById('msg').textContent='Игра окончена! Нажми «Начать заново».';draw()}
+document.addEventListener('keydown',e=>{
+ const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
+ if(m[e.key]){e.preventDefault();setDir(m[e.key])}
+});
+document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointerdown',()=>setDir(b.dataset.dir)));
+document.getElementById('restart').onclick=start;
+let sx=0,sy=0;
+canvas.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+canvas.addEventListener('touchend',e=>{
+ const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;
+ setDir(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
+},{passive:true});
+start();
+</script>
+</body>
+</html>
